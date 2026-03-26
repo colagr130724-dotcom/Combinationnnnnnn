@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <title>Rivals Fusion Lab - My Inventory</title>
+    <style>
+        body { background: #050505; color: white; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .header { text-transform: uppercase; color: #ff3e3e; letter-spacing: 5px; text-shadow: 0 0 20px #ff3e3e; margin-bottom: 20px; font-style: italic; }
+        
+        /* Din Inventory baserat på bilden */
+        .inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; background: #111; padding: 15px; border-radius: 15px; border: 1px solid #333; margin-bottom: 30px; width: 100%; max-width: 700px; box-shadow: inset 0 0 20px #000; }
+        
+        .weapon-card { width: 90px; height: 110px; background: #000; border: 2px solid #222; border-radius: 8px; cursor: grab; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.2s; }
+        .weapon-card:hover { border-color: #ff3e3e; transform: translateY(-3px); }
+        .weapon-card span { font-size: 35px; margin-bottom: 5px; }
+        .weapon-card p { margin: 0; font-size: 9px; text-transform: uppercase; color: #888; font-weight: bold; text-align: center; }
+
+        /* Fusion-området */
+        .fusion-ui { display: flex; align-items: center; gap: 30px; }
+        .drop-target { width: 160px; height: 160px; background: #0a0a0a; border: 3px dashed #444; border-radius: 20px; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+        .drop-target.active-hover { border-color: #ff3e3e; }
+        .drop-target .weapon-card { width: 100%; height: 100%; border: none; background: transparent; cursor: default; }
+        .drop-target .weapon-card span { font-size: 70px; }
+
+        .fuse-button { margin-top: 40px; padding: 18px 70px; font-size: 24px; font-weight: 900; background: #ff3e3e; color: white; border: none; border-radius: 10px; cursor: pointer; text-transform: uppercase; box-shadow: 0 5px 0 #8b0000; }
+        
+        #result-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
+        .result-content { text-align: center; border: 4px solid #ff3e3e; padding: 50px; border-radius: 40px; background: #0a0a0a; box-shadow: 0 0 150px rgba(255, 62, 62, 0.3); }
+    </style>
+</head>
+<body>
+
+    <h1 class="header">Rivals Fusion Lab</h1>
+    
+    <div class="inventory">
+        <!-- Vapen från din bild -->
+        <div class="weapon-card" draggable="true" id="w-jumppad"><span>🟦</span><p>Jump Pad</p></div>
+        <div class="weapon-card" draggable="true" id="w-katana"><span>⚔️</span><p>Katana</p></div>
+        <div class="weapon-card" draggable="true" id="w-knife"><span>🔪</span><p>Knife</p></div>
+        <div class="weapon-card" draggable="true" id="w-rpg"><span>🚀</span><p>RPG</p></div>
+        <div class="weapon-card" draggable="true" id="w-medkit"><span>➕</span><p>Medkit</p></div>
+        <div class="weapon-card" draggable="true" id="w-scythe"><span>💀</span><p>Scythe</p></div>
+        <div class="weapon-card" draggable="true" id="w-flash"><span>✨</span><p>Flashbang</p></div>
+        <div class="weapon-card" draggable="true" id="w-grenade"><span>💣</span><p>Grenade</p></div>
+        <div class="weapon-card" draggable="true" id="w-shield"><span>🛡️</span><p>Shield</p></div>
+    </div>
+
+    <div class="fusion-ui">
+        <div class="drop-target" id="box1"><span>?</span></div>
+        <div style="font-size: 50px; color: #ff3e3e;">+</div>
+        <div class="drop-target" id="box2"><span>?</span></div>
+    </div>
+
+    <button class="fuse-button" onclick="startFusion()">Fuse</button>
+
+    <div id="result-screen" onclick="this.style.display='none'">
+        <div class="result-content">
+            <p style="color: #666;">FUSION UNLOCKED</p>
+            <h1 id="res-title" style="font-size: 3.5em; color: #ff3e3e; margin: 10px 0;">VAPEN</h1>
+            <p id="res-info" style="color: #ccc; font-size: 1.1em;"></p>
+            <p style="margin-top: 30px; color: #333;">KLICKA FÖR ATT STÄNGA</p>
+        </div>
+    </div>
+
+    <script>
+        const cards = document.querySelectorAll('.weapon-card');
+        const zones = document.querySelectorAll('.drop-target');
+        let currentDrag = null;
+
+        cards.forEach(card => {
+            card.addEventListener('dragstart', function() { currentDrag = this; });
+        });
+
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('active-hover'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('active-hover'));
+            zone.addEventListener('drop', function() {
+                this.classList.remove('active-hover');
+                const clone = currentDrag.cloneNode(true);
+                this.innerHTML = '';
+                this.appendChild(clone);
+                this.setAttribute('data-id', currentDrag.id.replace('w-', ''));
+            });
+        });
+
+        function startFusion() {
+            const id1 = document.getElementById('box1').getAttribute('data-id');
+            const id2 = document.getElementById('box2').getAttribute('data-id');
+            if(!id1 || !id2) return alert("Dra två föremål först!");
+
+            let resName = "Hybrid Combo";
+            let resText = "En effektiv loadout för dina matcher.";
+            const combo = [id1, id2].sort().join('|');
+
+            // Logik för dina vapen till andra riktiga vapen
+            if(combo.includes('rpg') && combo.includes('grenade')) {
+                resName = "GRENADE LAUNCHER";
+                resText = "Kombinerar sprängkraften hos RPG och Grenade till en snabbare enhet.";
+            } else if(combo.includes('katana') && combo.includes('flash')) {
+                resName = "ENERGY RIFLE";
+                resText = "Pricksäker som en Katana-stöt men bländande snabb som en Flashbang.";
+            } else if(combo.includes('jumppad') && combo.includes('rpg')) {
+                resName = "STUN ROCKET";
+                resText = "Flyg upp och skjut! En kombination som gör dig oåtkomlig.";
+            } else if(combo.includes('shield') && combo.includes('medkit')) {
+                resName = "DISTORTION";
+                resText = "Det ultimata försvaret. Du blir i princip omöjlig att döda.";
+            } else if(combo.includes('scythe') && combo.includes('knife')) {
+                resName = "CROSSBOW";
+                resText = "Tyst precision som skär genom fienden på avstånd.";
+            }
+
+            document.getElementById('res-title').innerText = resName;
+            document.getElementById('res-info').innerText = resText;
+            document.getElementById('result-screen').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
